@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -17,6 +14,19 @@ enum RoleEnum {
   MANAGER
   SUPPORT
   USER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
 }
 
 model Role {
@@ -34,4 +44,52 @@ model User {
 
   role   Role @relation(fields: [roleId], references: [id])
   roleId Int
+
+  ticketsCreated  SupportTicket[]   @relation("tickets_created")
+  ticketsAssigned SupportTicket[]   @relation("tickets_assigned")
+  comments        Comment[]         @relation("user_comments")
+  statusChanges   TicketStatusLog[] @relation("status_changes")
+}
+
+model SupportTicket {
+  id          Int            @id @default(autoincrement())
+  createdAt   DateTime       @default(now())
+  title       String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+
+  createdBy   User @relation("tickets_created", fields: [createdById], references: [id])
+  createdById Int
+
+  assignedTo   User? @relation("tickets_assigned", fields: [assignedToId], references: [id])
+  assignedToId Int?
+
+  comments   Comment[]         @relation("ticket_comments")
+  statusLogs TicketStatusLog[] @relation("ticket_status_logs")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  comment   String
+
+  ticket   SupportTicket @relation("ticket_comments", fields: [ticketId], references: [id])
+  ticketId Int
+
+  user   User @relation("user_comments", fields: [userId], references: [id])
+  userId Int
+}
+
+model TicketStatusLog {
+  id        Int          @id @default(autoincrement())
+  changedAt DateTime     @default(now())
+  oldStatus TicketStatus
+  newStatus TicketStatus
+
+  ticket   SupportTicket @relation("ticket_status_logs", fields: [ticketId], references: [id])
+  ticketId Int
+
+  changedBy   User @relation("status_changes", fields: [changedById], references: [id])
+  changedById Int
 }
