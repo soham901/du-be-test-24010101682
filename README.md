@@ -1,4 +1,6 @@
 # Support Ticket API
+- just an university assignment 
+
 
 ## Setup
 
